@@ -27,6 +27,10 @@
          0
         ];
     
+    %%
+    %definizione della matrice di errore z\dot = y-r= Cx-r
+    
+    
     sys = ss(Api,Bpi,C,D);
     dx0 = [0.45; 0; -0.279253; 0.4];
     [y,t,x] = initial(sys,dx0,10);
