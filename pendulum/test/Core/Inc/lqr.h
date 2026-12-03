@@ -49,7 +49,7 @@
 #define LQR_Z_MAX          (1.7889f)
 
 /* Zona morta dello stimatore, in conteggi dell'encoder */
-#define LQR_DZ_CONTEGGI    0.5f
+#define LQR_DZ_CONTEGGI    0.25f
 
 /* ------------------------------------------------------------------------ */
 /*  Taratura                                                                */

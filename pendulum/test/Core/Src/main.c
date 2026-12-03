@@ -43,6 +43,9 @@
 #define FMAXmotor 32000.0f //DRV8825 8V [Hz]
 #define ANGOLO_MIN 170
 #define ANGOLO_MAX 190
+/* 1 = homing all'avvio (centro corsa = position 0, come in simulazione).
+   0 = il carrello prende come centro il punto in cui si trova all'accensione. */
+#define HOMING_ATTIVO 1
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -162,7 +165,12 @@ int main(void)
   
   //pronto = 1u;  //LASCIA DECOMMENTATO ALTRIMENTI NON PARTE
   
-  //motor_homing(&motor_drv,&LIMITE);
+#if HOMING_ATTIVO
+  /* Homing sui finecorsa: alla fine il carrello e' al centro e position = 0,
+     lo stesso punto di partenza usato in simulazione.
+     Il pendolo deve essere fermo in basso: TIM3 conta da 0 all'avvio. */
+  motor_homing(&motor_drv,&LIMITE);
+#endif
   
   sistemapronto = 1u;
   //------------ TIM1 PER AZIONE CONTROLLO ------------
@@ -580,9 +588,9 @@ static void MX_GPIO_Init(void)
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 {
     if (htim->Instance == TIM1)
-    { 
+    {
       //if (!pronto) return;
-      if (guasto) return;
+      if (guasto) return;               /* finecorsa toccato: fermo fino al reset */
       update_Encoder(&encoder);
       uint8_t in_range = (encoder.angle >= ANGOLO_MIN && encoder.angle <= ANGOLO_MAX);
       motor_aggiorna_posizione(&motor_drv);
@@ -616,6 +624,7 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
     contaHit++;
     if(sistemapronto){
       motor_stop(&motor_drv);
+      if (control_on) lqr_reset();
       control_on = 0u;
       guasto = 1u;
     }

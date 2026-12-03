@@ -33,7 +33,7 @@
    per vincere l'attrito: il pendolo arriva in finestra con ~1-2 rad/s.
    NON alzarla di molto: con 10*MGL (versione precedente) la spinta era sempre
    satura e il pendolo arrivava in alto troppo veloce per l'LQR. */
-#define SWINGUP_E_RIF       (2.2f * SWINGUP_MGL)
+#define SWINGUP_E_RIF       (2.1f * SWINGUP_MGL)
 
 /* ------------------------------------------------------------------------ */
 /*  Taratura                                                                */
@@ -72,7 +72,7 @@
 
 /* Filtro passa-basso su w (solo per il calcolo dell'energia):
    w_f += ALFA * (w - w_f). 0.1 a 1 kHz = costante di tempo ~10 ms. */
-#define SWINGUP_ALFA        0.6f
+#define SWINGUP_ALFA        0.3f
 
 /* Finestra di cattura attorno alla verticale alta: 180 +/- 15 gradi.
    DEVE coincidere con la finestra in cui il main chiama l'LQR (165-195):
