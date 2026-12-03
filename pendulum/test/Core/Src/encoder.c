@@ -32,6 +32,10 @@ void init_Encoder(Encoder_HandleTypeDef *encoder, uint32_t cpr, uint8_t res, flo
 
 void update_Encoder(Encoder_HandleTypeDef *encoder)
 {
+#if ENCODER_LETTURA_DIRETTA
+    /* lettura diretta del contatore dell'encoder (16 bit, atomica) */
+    uint16_t nuovo = (uint16_t)TIM3->CNT;
+#else
     uint32_t n;
     uint16_t c0, c1;
 
@@ -42,6 +46,7 @@ void update_Encoder(Encoder_HandleTypeDef *encoder)
     } while (n != DMA1_Stream6->NDTR);
 
     uint16_t nuovo = (n == 1u) ? c0 : c1;     /* NDTR==1: ultimo scritto [0] */
+#endif
 
     /* l'angolo usato nel controllo precedente diventa il vecchio */
     encoder->prev_angle = encoder->angle;

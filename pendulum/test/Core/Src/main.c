@@ -26,6 +26,7 @@
 #include "debug.h"
 #include "lqr.h"
 #include "swingup.h"
+#include "telemetria.h"     /* dati verso il PC: plot_telemetria.py */
 #include <stdbool.h>
 
 /* USER CODE END Includes */
@@ -136,6 +137,9 @@ int main(void)
 
   //START ENCODER E TIM4 PER CAMPIONAMENTO
   init_Encoder(&encoder, CPR, RES, 1.0f/Fs);
+#if !ENCODER_LETTURA_DIRETTA
+  /* campionamento dell'encoder via TIM4_UP -> DMA1 Stream6 (occupa lo stream
+     di USART2_TX: incompatibile con la telemetria in DMA) */
   __HAL_TIM_ENABLE_DMA(&htim4, TIM_DMA_UPDATE);
   if (HAL_DMA_Start(&hdma_tim4_up, (uint32_t)&TIM3->CNT, (uint32_t)encoder.timcount_array, DMA_BUFFER_SIZE) != HAL_OK)
   {
@@ -145,6 +149,7 @@ int main(void)
   {
     Error_Handler();
   }
+#endif
   //TIM3 PER LETTURA ENCODER
   if (HAL_TIM_Encoder_Start(&htim3, TIM_CHANNEL_ALL) != HAL_OK)
   {
@@ -173,6 +178,7 @@ int main(void)
 #endif
   
   sistemapronto = 1u;
+  telemetria_init(TELEM_BAUD);   /* dopo l'homing: si campiona solo durante il controllo */
   //------------ TIM1 PER AZIONE CONTROLLO ------------
   if (HAL_TIM_Base_Start_IT(&htim1) != HAL_OK)
   {
@@ -188,6 +194,9 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+    /* ogni 5 periodi di controllo c'e' un pacchetto: lo avvia in DMA
+       (o lo trasmette in polling se TELEM_USA_DMA = 0) */
+    telemetria_trasmetti();
   }
   /* USER CODE END 3 */
 }
@@ -590,7 +599,10 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
     if (htim->Instance == TIM1)
     {
       //if (!pronto) return;
-      if (guasto) return;               /* finecorsa toccato: fermo fino al reset */
+      if (guasto) {                     /* finecorsa toccato: fermo fino al reset */
+          telemetria_campione(&encoder, &motor_drv, &su, control_on, guasto);
+          return;
+      }
       update_Encoder(&encoder);
       uint8_t in_range = (encoder.angle >= ANGOLO_MIN && encoder.angle <= ANGOLO_MAX);
       motor_aggiorna_posizione(&motor_drv);
@@ -614,6 +626,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
           swingup_update(&su, &encoder, &motor_drv);
           acc = su.acc;
       }
+      telemetria_campione(&encoder, &motor_drv, &su, control_on, guasto);
     }
 }
 
