@@ -1,3 +1,4 @@
-../Core/Src/pid.c:28:14:wrap_pi	1
-../Core/Src/pid.c:33:14:satura	3
-../Core/Src/pid.c:40:6:pid_controller	5
+../Core/Src/pid.c:28:6:pid_reset	1
+../Core/Src/pid.c:33:14:wrap_pi	1
+../Core/Src/pid.c:38:14:satura	3
+../Core/Src/pid.c:45:6:pid_controller	4

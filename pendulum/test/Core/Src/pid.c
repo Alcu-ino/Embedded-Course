@@ -22,8 +22,13 @@ static float    w_h     = 0.0f;   /* velocita' angolare stimata [rad/s]         
 static float    v_prec  = 0.0f;   /* fcurrent alla chiamata precedente [imp/s]  */
 static float    int_x   = 0.0f;   /* KI_X * integrale(p)       [rad]            */
 static float    int_phi = 0.0f;   /* KI_PHI * integrale(e_phi) [m/s^2]          */
-static uint32_t t_prec  = 0u;     /* HAL_GetTick() alla chiamata precedente     */
-static uint8_t  avviato = 0u;
+static uint8_t  avviato = 0u;     /* 0 = alla prossima chiamata si (ri)aggancia */
+
+/* Come lqr_reset(): da chiamare quando il PID viene abbandonato */
+void pid_reset(void)
+{
+    avviato = 0u;
+}
 
 static float wrap_pi(float a)
 {
@@ -48,13 +53,12 @@ void pid_controller(Encoder_HandleTypeDef *encoder, motor_drv_t *motor_drv, floa
     const float phi_mis = LQR_VERSO_ANGOLO * wrap_pi(encoder->rad_angle - (float)M_PI);
 
     /* ---------------------------------------------------------------------- */
-    /* 2. (Ri)aggancio: se il PID non e' stato chiamato negli ultimi ms, il    */
-    /*    pendolo e' appena entrato nella finestra 165-195 gradi.              */
+    /* 2. (Ri)aggancio: prima chiamata dopo pid_reset(), cioe' il pendolo e'   */
+    /*    appena entrato nella finestra 170-190 gradi.                         */
     /*    Lo stimatore riparte dalla misura e gli INTEGRALI SI AZZERANO:       */
     /*    quanto accumulato in un tentativo precedente non vale piu'.          */
     /* ---------------------------------------------------------------------- */
-    const uint32_t t_ora = HAL_GetTick();
-    if (!avviato || (t_ora - t_prec) > LQR_RIAGGANCIO_MS) {
+    if (!avviato) {
         phi_h   = phi_mis;
         w_h     = LQR_VERSO_ANGOLO * encoder->w;
         v_prec  = motor_drv->fcurrent;
@@ -62,7 +66,6 @@ void pid_controller(Encoder_HandleTypeDef *encoder, motor_drv_t *motor_drv, floa
         int_phi = 0.0f;
         avviato = 1u;
     }
-    t_prec = t_ora;
 
     /* ---------------------------------------------------------------------- */
     /* 3. Stimatore (identico a lqr.c): predizione con il modello usando        */

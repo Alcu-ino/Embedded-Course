@@ -1,3 +1,4 @@
-../Core/Src/pid.c:28:14:wrap_pi	24	static
-../Core/Src/pid.c:33:14:satura	16	static
-../Core/Src/pid.c:40:6:pid_controller	88	static
+../Core/Src/pid.c:28:6:pid_reset	4	static
+../Core/Src/pid.c:33:14:wrap_pi	24	static
+../Core/Src/pid.c:38:14:satura	16	static
+../Core/Src/pid.c:45:6:pid_controller	80	static

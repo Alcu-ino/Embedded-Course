@@ -33,7 +33,7 @@
    per vincere l'attrito: il pendolo arriva in finestra con ~1-2 rad/s.
    NON alzarla di molto: con 10*MGL (versione precedente) la spinta era sempre
    satura e il pendolo arrivava in alto troppo veloce per l'LQR. */
-#define SWINGUP_E_RIF       (2.2f * SWINGUP_MGL)
+#define SWINGUP_E_RIF       (2.1f * SWINGUP_MGL)
 
 /* ------------------------------------------------------------------------ */
 /*  Taratura                                                                */

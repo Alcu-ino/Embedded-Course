@@ -28,7 +28,6 @@
 #include "swingup.h"
 #include "hil.h"          /* HIL: angolo dal simulatore MuJoCo via USART2 */
 #include <stdbool.h>
-#include "pid.h"
 
 /* USER CODE END Includes */
 
@@ -40,7 +39,7 @@
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
 #define Fclk 42000000.0f
-#define Fs 100.0f//1/2pi radq(g/l)
+#define Fs 250.0f//1/2pi radq(g/l)
 #define STEPS_PER_REV 200
 #define FMAXmotor 32000.0f //DRV8825 8V [Hz]
 #define ANGOLO_MIN 170
@@ -69,6 +68,7 @@ volatile float acc = 0.0;
 swingup_t su;
 volatile uint8_t control_on = 0u;
 volatile uint8_t guasto = 0u;
+volatile uint8_t pronto = 0u;
 volatile  bool LIMITE = false;
 volatile uint8_t contaHit = 0u;
 volatile uint8_t sistemapronto = 0u;
@@ -133,7 +133,7 @@ int main(void)
   //HAL_NVIC_DisableIRQ(DMA1_Stream6_IRQn);
 
   //START ENCODER E TIM4 PER CAMPIONAMENTO
-  init_Encoder(&encoder, CPR, RES, (1.0f/Fs));
+  init_Encoder(&encoder, CPR, RES, 1.0f/Fs);
   __HAL_TIM_ENABLE_DMA(&htim4, TIM_DMA_UPDATE);
   if (HAL_DMA_Start(&hdma_tim4_up, (uint32_t)&TIM3->CNT, (uint32_t)encoder.timcount_array, DMA_BUFFER_SIZE) != HAL_OK)
   {
@@ -154,17 +154,25 @@ int main(void)
   drv_init(&drv, 32, M0_GPIO_Port, M0_Pin, M1_GPIO_Port, M1_Pin, M2_GPIO_Port, M2_Pin, DIR_GPIO_Port, DIR_Pin, RST_SLP_GPIO_Port, RST_SLP_Pin);
   motor_init(&motor, STEPS_PER_REV, &htim2, &htim5, TIM_CHANNEL_1, FMAXmotor, Fclk, Fs);
   motor_drv_init(&motor_drv, &drv, &motor);
-  //HOMING
+  
+  //------------HOMING------------
+  //COMMENTI PER FAR PARTIRE DIRETTAMENTE IL CONTROLLO LQR SENZA HOMING
   swingup_init(&su);
+  
+  //while (HAL_GPIO_ReadPin(B1_GPIO_Port, B1_Pin) == GPIO_PIN_SET) {}; // attende la pressione
+  
+  //pronto = 1u;  //LASCIA DECOMMENTATO ALTRIMENTI NON PARTE
+  
 #if HIL_ATTIVO
   /* HIL: niente homing, i finecorsa sono simulati. Il carrello simulato parte
      al centro corsa (position = 0), come dopo l'homing reale. */
   hil_init(HIL_BAUD);
 #else
-  motor_homing(&motor_drv,&LIMITE);
+  //motor_homing(&motor_drv,&LIMITE);
 #endif
+  
   sistemapronto = 1u;
-  //TIM1 PER AZIONE CONTROLLO
+  //------------ TIM1 PER AZIONE CONTROLLO ------------
   if (HAL_TIM_Base_Start_IT(&htim1) != HAL_OK)
   {
     Error_Handler();
@@ -249,9 +257,9 @@ static void MX_TIM1_Init(void)
 
   /* USER CODE END TIM1_Init 1 */
   htim1.Instance = TIM1;
-  htim1.Init.Prescaler = 9;
+  htim1.Init.Prescaler = 2;
   htim1.Init.CounterMode = TIM_COUNTERMODE_UP;
-  htim1.Init.Period = 41999;
+  htim1.Init.Period = 55999;
   htim1.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
   htim1.Init.RepetitionCounter = 0;
   htim1.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
@@ -410,9 +418,9 @@ static void MX_TIM4_Init(void)
 
   /* USER CODE END TIM4_Init 1 */
   htim4.Instance = TIM4;
-  htim4.Init.Prescaler = 9;
+  htim4.Init.Prescaler = 1;
   htim4.Init.CounterMode = TIM_COUNTERMODE_UP;
-  htim4.Init.Period = 20999;
+  htim4.Init.Period = 6301;
   htim4.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
   htim4.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
   if (HAL_TIM_Base_Init(&htim4) != HAL_OK)
@@ -527,8 +535,8 @@ static void MX_GPIO_Init(void)
 
   /*Configure GPIO pin : B1_Pin */
   GPIO_InitStruct.Pin = B1_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_IT_FALLING;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Mode = GPIO_MODE_EVT_RISING;
+  GPIO_InitStruct.Pull = GPIO_PULLDOWN;
   HAL_GPIO_Init(B1_GPIO_Port, &GPIO_InitStruct);
 
   /*Configure GPIO pins : USART_TX_Pin USART_RX_Pin */
@@ -592,6 +600,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
           guasto     = 0u;
           LIMITE     = false;
           swingup_init(&su);
+          lqr_reset();                 /* stimatore e integratore da capo */
       }
       if (hil_finecorsa()) {
           /* finecorsa simulato: stessa reazione del finecorsa reale */
@@ -601,12 +610,14 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
           if (hil == HIL_ATTESA) {
               /* simulatore assente o muto: carrello fermo */
               if (motor_drv.pwm_on || motor_drv.fcurrent != 0.0f) motor_stop(&motor_drv);
+              if (control_on) lqr_reset();
               control_on = 0u;
           }
           hil_invia_stato(&motor_drv, 0.0f, control_on, guasto, hil);
           return;
       }
 #endif
+      //if (!pronto) return;
       if (guasto) return;
 #if !HIL_ATTIVO
       update_Encoder(&encoder);
@@ -620,12 +631,12 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
       else if (!in_range && control_on) {
           /* uscita dal range (LQR -> SWINGUP): il pendolo e' caduto */
           control_on = 0u;
+          lqr_reset();
       }
 
       if (control_on) {
-          /* stato controllore */
-    	    lqr_controller(&encoder, &motor_drv, &acc);
-          //pid_controller(&encoder, &motor_drv, &acc);
+          /* stato LQR */
+          lqr_controller(&encoder, &motor_drv, &acc);
           motor_acc(acc, &motor_drv);
       }
       else {
@@ -647,6 +658,7 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
     contaHit++;
     if(sistemapronto){
       motor_stop(&motor_drv);
+      if (control_on) lqr_reset();
       control_on = 0u;
       guasto = 1u;
     }

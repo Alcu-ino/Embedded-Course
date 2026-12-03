@@ -64,8 +64,10 @@
 #define HIL_BAUD            921600u
 
 /* Tick consecutivi senza un angolo nuovo oltre i quali il collegamento e'
-   considerato perso: carrello fermo, si aspetta un nuovo RESET dal PC. */
-#define HIL_TIMEOUT_TICK    100u
+   considerato perso: carrello fermo, si aspetta un nuovo RESET dal PC.
+   Si conta in tick di TIM1: a Fs = 250 Hz, 250 tick = 1 s.
+   Se si cambia Fs nel main, riscalarlo. */
+#define HIL_TIMEOUT_TICK    250u
 
 /* Buffer circolare del DMA di ricezione [byte] */
 #define HIL_RX_BUF          256u

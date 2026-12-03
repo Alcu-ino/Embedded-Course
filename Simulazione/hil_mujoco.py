@@ -20,6 +20,9 @@ Uso:
     python hil_mujoco.py --port /dev/ttyACM0 --log prova.csv --durata 30
     python hil_mujoco.py --port ... --theta0 175     (parte vicino all'alto: prova del solo LQR)
 
+Fs del firmware = 250 Hz -> --dt 0.004 (default). Se cambi Fs nel main.c,
+passa --dt 1/Fs: lo script avvisa se le trame/s della scheda non tornano.
+
 Su macOS: mjpython hil_mujoco.py ...  (richiesto dal viewer passivo di MuJoCo)
 
 Convenzioni (le stesse del firmware):
@@ -195,8 +198,10 @@ def main():
     ap.add_argument("--port", required=True, help="porta seriale ST-LINK VCP (COMx, /dev/ttyACM0)")
     ap.add_argument("--baud", type=int, default=921600, help="deve coincidere con HIL_BAUD")
     ap.add_argument("--xml", default="cart_pendolo.xml")
-    ap.add_argument("--dt", type=float, default=0.001, help="periodo di controllo della scheda [s] (1/Fs)")
-    ap.add_argument("--substeps", type=int, default=2, help="passi MuJoCo per passo di controllo")
+    ap.add_argument("--dt", type=float, default=0.004,
+                    help="periodo di controllo della scheda [s] = 1/Fs del main.c (Fs = 250 Hz)")
+    ap.add_argument("--substeps", type=int, default=4,
+                    help="passi MuJoCo per passo di controllo (timestep MuJoCo = dt/substeps = 1 ms)")
     ap.add_argument("--verso-angolo", type=float, default=1.0, choices=[1.0, -1.0])
     ap.add_argument("--verso-carrello", type=float, default=1.0, choices=[1.0, -1.0])
     ap.add_argument("--theta0", type=float, default=None,
