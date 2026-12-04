@@ -58,7 +58,7 @@
 #define SWINGUP_TAU         0.02f
 
 /* Accelerazione massima [m/s^2] (sotto il limite a cui lo stepper perde passi) */
-#define SWINGUP_ACC_MAX     3.0f
+#define SWINGUP_ACC_MAX     5.0f
 
 /* Verso della spinta: segue il verso dell'encoder fissato per l'LQR.
    Verificato in simulazione MuJoCo con LQR_VERSO_ANGOLO = +1.
