@@ -40,7 +40,7 @@
 #define Fclk 42000000.0f
 #define Fs 250.0f//1/2pi radq(g/l)
 #define STEPS_PER_REV 200
-#define FMAXmotor 30000.0f //DRV8825 8V [Hz]
+#define FMAXmotor 40000.0f //DRV8825 8V [Hz]
 #define ANGOLO_MIN 170
 #define ANGOLO_MAX 190
 /* USER CODE END PD */

@@ -49,7 +49,7 @@
 #define LQR_Z_MAX          (1.7889f)
 
 /* Zona morta dello stimatore, in conteggi dell'encoder */
-#define LQR_DZ_CONTEGGI    0.5f
+#define LQR_DZ_CONTEGGI    0.25f
 
 /* ------------------------------------------------------------------------ */
 /*  Taratura                                                                */
@@ -59,7 +59,7 @@
    finecorsa toccato PER PRIMO nell'homing (verso in cui position cresce):
    encoder.angle deve SALIRE sopra 180. Se scende, mettere -1.0f.
    (Si corregge la misura, non i guadagni K: quelli sono giusti per il modello.) */
-#define LQR_VERSO_ANGOLO   (+1.0f)
+#define LQR_VERSO_ANGOLO   (1.0f)
 
 /* Accelerazione massima comandata [m/s^2].
    motor_acc() limita solo la VELOCITA': senza questo limite l'LQR puo'

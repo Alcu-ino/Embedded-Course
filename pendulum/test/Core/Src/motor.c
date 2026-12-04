@@ -184,6 +184,7 @@ void motor_acc(float acc, motor_drv_t *motor_drv)
             HAL_TIM_PWM_Stop(htim, ch);
             motor_drv->pwm_on = 0u;
         }
+        motor_aggiorna_posizione(motor_drv);   /* passi gia' emessi contati col verso VECCHIO */
         drv_set_direction(motor_drv->drv, new_dir);
         DIR_SETUP_DELAY();              /* Garantisce t_SETUP >= 650 ns */
         tim->EGR = TIM_EGR_UG;          /* Carica subito i nuovi ARR/CCR e azzera CNT */
